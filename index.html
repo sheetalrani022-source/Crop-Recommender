@@ -60,24 +60,24 @@ $('go').onclick=show;sel.onchange=show;
 $('fields').innerHTML=F.map((f,i)=>`<div><label for="f${i}">${f} ${U[i]}</label><input id="f${i}" type="number" step="any" value="${D.stats.rice[i][1]}"></div>`).join('');
 $('pred').onclick=async()=>{
   const payload={};
-  F.forEach((f,i)=>payload[f]=+$('f'+i).value);
+  F.forEach((f,i)=>{const v=parseFloat($('f'+i).value);payload[f]=Number.isFinite(v)?v:0;});
   $('res').textContent='Predicting...';
-  $('acc').textContent='Connecting to Render API (first request may take ~40s if server is waking up)...';
+  $('acc').textContent='Connecting to Render API...';
   try{
     const resp=await fetch('https://ai-crop-recommendation-system-svqb.onrender.com/predict',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify(payload)
     });
-    if(!resp.ok)throw new Error('HTTP '+resp.status);
     const data=await resp.json();
+    if(!resp.ok)throw new Error(data.error||('HTTP '+resp.status));
     const crop=(data.prediction||data.crop||data.recommended_crop||data.result||'').toString().toLowerCase();
     $('res').textContent=crop;
     const t=D.t4[crop];
-    $('acc').textContent=t?`Held-out test accuracy ${(D.acc*100).toFixed(1)}%, Macro-F1 ${D.f1}. Reduced sensors for ${crop}: ${t[0]}.`:`Predicted via Render Decision Tree API.`;
+    $('acc').textContent=t?`Confidence ${data.confidence}% · ThingSpeak: ${data.thingspeak_status}. Reduced sensors for ${crop}: ${t[0]}.`:`Predicted via Render Decision Tree API.`;
   }catch(err){
     $('res').textContent='API Error';
-    $('acc').textContent='Could not reach the Render server. Wait a moment and click Recommend a crop again.';
+    $('acc').textContent=err.message;
   }
 };
 </script></body></html>
